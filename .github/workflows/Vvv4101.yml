@@ -20,7 +20,9 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: 'gradle'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Locate or Extract Project and Build APK
         run: |
@@ -32,6 +34,11 @@ jobs:
             PROJECT_DIR=$(find extracted_project -name "build.gradle.kts" -exec dirname {} \; | sort | head -n 1)
           else
             PROJECT_DIR=$(find . -maxdepth 3 -name "build.gradle.kts" -exec dirname {} \; | sort | head -n 1)
+          fi
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Error: Could not locate build.gradle.kts"
+            exit 1
           fi
 
           echo "Building project in $PROJECT_DIR"
@@ -66,7 +73,12 @@ jobs:
           EOF
           fi
 
-          chmod +x gradlew || gradle wrapper
+          if [ ! -f "./gradlew" ]; then
+            echo "gradlew not found, generating Gradle wrapper..."
+            gradle wrapper
+          fi
+          chmod +x gradlew
+
           ./gradlew assembleDebug testDebugUnitTest --stacktrace
 
           mkdir -p "$GITHUB_WORKSPACE/build_outputs"
